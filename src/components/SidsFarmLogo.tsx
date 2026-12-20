@@ -23,12 +23,12 @@ export function SidsFarmLogo({
         className={`${heightClass} w-auto object-contain shrink-0 rounded-md`}
       />
       <div className="min-w-0">
-        <div className="font-bold text-base leading-tight text-[var(--df-ink)] truncate">
-          DairyFlow
+        <div className="font-bold text-sm leading-tight text-[var(--df-ink)] truncate">
+          Sid&apos;s Farm
         </div>
         {showSubtitle && (
           <div className="text-[11px] text-[var(--df-muted)] truncate">
-            Sid&apos;s Farm Demo
+            Distribution &amp; Checks
           </div>
         )}
       </div>

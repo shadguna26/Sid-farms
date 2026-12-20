@@ -34,6 +34,7 @@ import { CountUpNumber } from "@/components/CountUpNumber";
 import { FloatingIcons } from "@/components/FloatingIcons";
 import { DonutChartCard } from "@/components/DonutChartCard";
 import type { DonutSeries } from "@/lib/donut";
+import { getFallbackDashboard } from "@/lib/demo-fallback";
 import { TERMS } from "@/lib/labels";
 import { formatNumber, formatPaiseToINR } from "@/lib/format";
 
@@ -120,7 +121,33 @@ export default function HomePage() {
     fetch(`/api/dashboard?${params.toString()}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
-        if (active && json) setData(json);
+        if (!active) return;
+        if (json && json.kpis) {
+          setData(json);
+        } else {
+          setData(
+            getFallbackDashboard({
+              date: date || undefined,
+              partyId: partyId || undefined,
+              skuId: skuId || undefined,
+              destinationId: destinationId || undefined,
+              dcId: dcId || undefined,
+            })
+          );
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setData(
+            getFallbackDashboard({
+              date: date || undefined,
+              partyId: partyId || undefined,
+              skuId: skuId || undefined,
+              destinationId: destinationId || undefined,
+              dcId: dcId || undefined,
+            })
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);

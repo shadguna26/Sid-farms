@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { TermHint } from "@/components/TermHint";
 import { DonutChartCard } from "@/components/DonutChartCard";
 import type { DonutSeries } from "@/lib/donut";
+import { getFallbackMapLanes } from "@/lib/demo-fallback";
 import { TERMS } from "@/lib/labels";
 import {
   LeafletMap,
@@ -34,12 +35,21 @@ export default function MapPage() {
     fetch(`/api/map/lanes?${params.toString()}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!d) return;
-        setLocations(d.locations || []);
-        setLanes(d.lanes || []);
-        setDeliveredDonut(d.deliveredByPlaceDonut || null);
-        setDates(d.filters?.dates || []);
-        setSkus(d.filters?.skus || []);
+        const source = d && Array.isArray(d.lanes) ? d : getFallbackMapLanes();
+        setLocations(source.locations || []);
+        setLanes(source.lanes || []);
+        setDeliveredDonut(source.deliveredByPlaceDonut || null);
+        setDates(source.filters?.dates || []);
+        setSkus(source.filters?.skus || []);
+        setSelectedLane(null);
+      })
+      .catch(() => {
+        const fb = getFallbackMapLanes();
+        setLocations(fb.locations);
+        setLanes(fb.lanes);
+        setDeliveredDonut(fb.deliveredByPlaceDonut);
+        setDates(fb.filters.dates);
+        setSkus(fb.filters.skus);
         setSelectedLane(null);
       });
   }, [date, skuId]);

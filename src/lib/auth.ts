@@ -58,8 +58,8 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) {
-    // Allow frontend-only demo authentication to read/use demo data when DEMO_MODE is enabled.
-    if (process.env.DEMO_MODE === "true") {
+    // Allow frontend-only demo authentication unless DEMO_MODE is explicitly "false".
+    if (process.env.DEMO_MODE !== "false") {
       return {
         id: "demo-admin",
         email: "admin@dairyflow.demo",

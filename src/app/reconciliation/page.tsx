@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { ExportCsvButton } from "@/components/ExportCsvButton";
 import { TermHint } from "@/components/TermHint";
 import { FloatingIcons } from "@/components/FloatingIcons";
+import { getFallbackReconciliation } from "@/lib/demo-fallback";
 import { TERMS } from "@/lib/labels";
 import { formatNumber, formatPaiseToINR } from "@/lib/format";
 
@@ -54,9 +55,17 @@ export default function ChecksPage() {
 
     let active = true;
     fetch(`/api/reconciliation?${params.toString()}`)
-      .then((r) => (r.ok ? r.json() : { rows: [] }))
+      .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (active) setRows(d.rows || []);
+        if (!active) return;
+        if (d && Array.isArray(d.rows)) {
+          setRows(d.rows);
+        } else {
+          setRows(getFallbackReconciliation().rows as ReconRow[]);
+        }
+      })
+      .catch(() => {
+        if (active) setRows(getFallbackReconciliation().rows as ReconRow[]);
       })
       .finally(() => {
         if (active) setLoading(false);

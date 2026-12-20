@@ -10,6 +10,7 @@ import { TermHint } from "@/components/TermHint";
 import { FloatingIcons } from "@/components/FloatingIcons";
 import { DonutChartCard } from "@/components/DonutChartCard";
 import type { DonutSeries } from "@/lib/donut";
+import { getFallbackExceptions } from "@/lib/demo-fallback";
 import { TERMS } from "@/lib/labels";
 import { formatPaiseToINR } from "@/lib/format";
 
@@ -38,10 +39,21 @@ export default function IssuesPage() {
   const load = () => {
     const qs = filterStatus ? `?status=${filterStatus}` : "";
     fetch(`/api/exceptions${qs}`)
-      .then((r) => (r.ok ? r.json() : { exceptions: [] }))
+      .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        setItems(d.exceptions || []);
-        if (d.issuesByProgressDonut) setProgressDonut(d.issuesByProgressDonut);
+        if (d && Array.isArray(d.exceptions)) {
+          setItems(d.exceptions);
+          if (d.issuesByProgressDonut) setProgressDonut(d.issuesByProgressDonut);
+        } else {
+          const fb = getFallbackExceptions();
+          setItems(filterStatus ? fb.exceptions.filter((x) => x.status === filterStatus) : fb.exceptions);
+          setProgressDonut(fb.issuesByProgressDonut);
+        }
+      })
+      .catch(() => {
+        const fb = getFallbackExceptions();
+        setItems(filterStatus ? fb.exceptions.filter((x) => x.status === filterStatus) : fb.exceptions);
+        setProgressDonut(fb.issuesByProgressDonut);
       });
   };
 

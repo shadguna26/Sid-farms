@@ -6,6 +6,7 @@ import { ExportCsvButton } from "@/components/ExportCsvButton";
 import { TermHint } from "@/components/TermHint";
 import { DonutChartCard } from "@/components/DonutChartCard";
 import type { DonutSeries } from "@/lib/donut";
+import { getFallbackMasters, getFallbackSales } from "@/lib/demo-fallback";
 import { TERMS } from "@/lib/labels";
 import { formatPaiseToINR } from "@/lib/format";
 
@@ -38,7 +39,8 @@ export default function DataPage() {
   useEffect(() => {
     fetch("/api/masters")
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setData(d));
+      .then((d) => setData(d && d.parties ? d : getFallbackMasters()))
+      .catch(() => setData(getFallbackMasters()));
   }, []);
 
   useEffect(() => {
@@ -47,9 +49,14 @@ export default function DataPage() {
     fetch(`/api/charts/sales${qs}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!d) return;
-        setSalesDonut(d.salesByChannelDonut || null);
-        setSalesRows(d.sales || []);
+        const source = d && d.sales ? d : getFallbackSales(channelFilter || undefined);
+        setSalesDonut(source.salesByChannelDonut || null);
+        setSalesRows(source.sales || []);
+      })
+      .catch(() => {
+        const fb = getFallbackSales(channelFilter || undefined);
+        setSalesDonut(fb.salesByChannelDonut);
+        setSalesRows(fb.sales);
       });
   }, [tab, channelFilter]);
 

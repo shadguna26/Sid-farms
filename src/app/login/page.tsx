@@ -35,7 +35,7 @@ export default function LoginPage() {
 
       <div className="relative z-20 bg-[var(--df-warning-soft)] border-b border-[var(--df-warning)]/40 text-[var(--df-warning-ink)] text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-2">
         <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-        DEMO DATA — DairyFlow prototype for Sid&apos;s Farm (synthetic data, simulated connector)
+        DEMO DATA — Sid&apos;s Farm prototype (synthetic data, simulated connector)
       </div>
 
       <div className="flex-1 flex items-center justify-center p-6 relative z-10">
@@ -89,7 +89,7 @@ export default function LoginPage() {
               disabled={loading}
               className="w-full flex items-center justify-center gap-2 rounded-lg bg-[var(--df-primary)] hover:bg-[var(--df-primary-hover)] text-white py-2.5 text-sm font-semibold cursor-pointer transition disabled:opacity-50"
             >
-              {loading ? "Signing in..." : "Sign in"}
+              {loading ? "Signing in..." : "Sign in to Sid's Farm"}
               <ArrowRight className="w-4 h-4" />
             </button>
 
