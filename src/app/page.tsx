@@ -84,9 +84,9 @@ type DatePreset = "ALL" | "TODAY" | "YESTERDAY" | "WEEK" | "CUSTOM";
 export default function HomePage() {
   const router = useRouter();
   const [data, setData] = useState<DashboardData | null>(null);
-  const [preset, setPreset] = useState<DatePreset>("WEEK");
+  const [preset, setPreset] = useState<DatePreset>("TODAY");
   const [filterOpen, setFilterOpen] = useState(false);
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState("2026-12-19");
   const [partyId, setPartyId] = useState("");
   const [skuId, setSkuId] = useState("");
   const [destinationId, setDestinationId] = useState("");

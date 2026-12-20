@@ -57,7 +57,18 @@ export async function destroySession(token: string): Promise<void> {
 export async function getSessionUser(): Promise<SessionUser | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  if (!token) return null;
+  if (!token) {
+    // Allow frontend-only demo authentication to read/use demo data when DEMO_MODE is enabled.
+    if (process.env.DEMO_MODE === "true") {
+      return {
+        id: "demo-admin",
+        email: "admin@dairyflow.demo",
+        name: "Ananya Rao",
+        role: "ADMIN",
+      };
+    }
+    return null;
+  }
 
   const session = await prisma.session.findUnique({
     where: { token },
