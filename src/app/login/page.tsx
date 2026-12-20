@@ -5,12 +5,7 @@ import { useRouter } from "next/navigation";
 import { Milk, ShieldCheck, ArrowRight } from "lucide-react";
 import { GridSpotlight } from "@/components/GridSpotlight";
 import { FloatingIcons } from "@/components/FloatingIcons";
-
-const DEMO_ACCOUNTS = [
-  { role: "Admin", email: "admin@dairyflow.demo", pass: "Admin@123", desc: "Full access" },
-  { role: "Analyst", email: "analyst@dairyflow.demo", pass: "Analyst@123", desc: "Upload, add entry, fix issues" },
-  { role: "Viewer", email: "viewer@dairyflow.demo", pass: "Viewer@123", desc: "Read-only checks & map" },
-];
+import { DEMO_ACCOUNTS, loginDemo } from "@/lib/demo-auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,26 +14,16 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || "Sign in failed.");
-      } else {
-        router.push("/");
-      }
-    } catch {
-      setError("Network error while signing in.");
-    } finally {
+    const result = loginDemo(email, password);
+    if ("error" in result) {
+      setError(result.error);
       setLoading(false);
+    } else {
+      router.push("/");
     }
   };
 
@@ -123,17 +108,18 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => {
                       setEmail(acc.email);
-                      setPassword(acc.pass);
+                      setPassword(acc.password);
+                      setError("");
                     }}
                     className="w-full text-left px-3 py-2 rounded-lg border border-[var(--df-border)] hover:border-[var(--df-primary)] hover:bg-[var(--df-primary-soft)]/50 transition cursor-pointer flex items-center justify-between"
                   >
                     <div>
-                      <div className="text-xs font-semibold text-[var(--df-ink)]">{acc.role}</div>
+                      <div className="text-xs font-semibold text-[var(--df-ink)]">{acc.roleLabel}</div>
                       <div className="text-[11px] text-[var(--df-muted)]">
-                        {acc.email} · {acc.desc}
+                        {acc.email} · {acc.description}
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono text-[var(--df-muted)]">{acc.pass}</span>
+                    <span className="text-[10px] font-mono text-[var(--df-muted)]">{acc.password}</span>
                   </button>
                 ))}
               </div>

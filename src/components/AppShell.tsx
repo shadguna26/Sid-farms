@@ -20,13 +20,24 @@ import {
 } from "lucide-react";
 import { GridSpotlight } from "@/components/GridSpotlight";
 import { NAV_LABELS } from "@/lib/labels";
+import {
+  getDemoSession,
+  hasDemoPermission,
+  logoutDemo,
+  type DemoPermission,
+  type DemoUser,
+} from "@/lib/demo-auth";
 
-interface UserInfo {
-  id: string;
-  name: string;
-  email: string;
-  role: "ADMIN" | "ANALYST" | "VIEWER";
-}
+const NAV_PERMISSION: Record<string, DemoPermission> = {
+  home: "view_dashboard",
+  map: "view_map",
+  checks: "view_checks",
+  issues: "manage_issues",
+  upload: "upload",
+  manual: "add_entry",
+  data: "view_data",
+  settings: "manage_settings",
+};
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   home: Home,
@@ -50,7 +61,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [user, setUser] = useState<UserInfo | null>(null);
+  const [user, setUser] = useState<DemoUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [dark, setDark] = useState(false);
 
@@ -68,28 +79,20 @@ export function AppShell({
   };
 
   useEffect(() => {
-    let active = true;
-    fetch("/api/auth/me")
-      .then((res) => {
-        if (res.status === 401) {
-          router.replace("/login");
-          return null;
-        }
-        return res.json();
-      })
-      .then((data) => {
-        if (active && data?.user) setUser(data.user);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+    const id = window.requestAnimationFrame(() => {
+      const session = getDemoSession();
+      if (!session) {
+        router.replace("/login");
+      } else {
+        setUser(session);
+      }
+      setLoading(false);
+    });
+    return () => window.cancelAnimationFrame(id);
   }, [router]);
 
-  const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+  const handleLogout = () => {
+    logoutDemo();
     router.push("/login");
   };
 
@@ -136,7 +139,10 @@ export function AppShell({
           </div>
 
           <nav aria-label="Primary navigation" className="flex-1 p-3 space-y-1 overflow-y-auto">
-            {NAV_LABELS.map(({ href, label, key }) => {
+            {NAV_LABELS.filter(({ key }) => {
+              const perm = NAV_PERMISSION[key];
+              return !perm || hasDemoPermission(user.role, perm);
+            }).map(({ href, label, key }) => {
               const Icon = ICONS[key];
               const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
               return (
