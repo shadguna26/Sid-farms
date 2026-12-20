@@ -1,0 +1,548 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         String    // ADMIN | ANALYST | VIEWER
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Setting {
+  id          String   @id @default(cuid())
+  key         String   @unique // sale_basis | invoice_basis | plan_cutoff | payment_grain | price_basis | order_close_time | delivery_basis
+  value       String
+  description String
+  updatedBy   String   @default("System")
+  updatedAt   DateTime @updatedAt
+}
+
+model ApiKey {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  keyHash   String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Location {
+  id                String             @id @default(cuid())
+  code              String             @unique
+  name              String
+  type              String             // PLANT | DC | SITE | HUB | DESTINATION
+  isExternal        Boolean            @default(false)
+  city              String
+  lat               Float
+  lng               Float
+  partyDestinations PartyDestination[]
+  orderLines        OrderLine[]
+  movementsFrom     Movement[]         @relation("MovementFrom")
+  movementsTo       Movement[]         @relation("MovementTo")
+  sales             Sale[]
+}
+
+model Party {
+  id           String             @id @default(cuid())
+  code         String             @unique
+  name         String
+  type         String             // B2B | D2C | AGENT | RETAIL | THIRD_PARTY (NO DISTRIBUTORS)
+  channel      String
+  contactName  String?
+  active       Boolean            @default(true)
+  destinations PartyDestination[]
+  aliases      PartyAlias[]
+  orderLines   OrderLine[]
+  sales        Sale[]
+  invoices     Invoice[]
+  payments     Payment[]
+}
+
+model PartyDestination {
+  id         String   @id @default(cuid())
+  partyId    String
+  party      Party    @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  locationId String
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  isPrimary  Boolean  @default(false)
+
+  @@unique([partyId, locationId])
+}
+
+model Sku {
+  id             String      @id @default(cuid())
+  code           String      @unique
+  name           String
+  category       String
+  packSizeMl     Int
+  unitPricePaise Int
+  gstRateBps     Int         @default(0) // Reference only, never recomputed for recon
+  aliases        SkuAlias[]
+  orderLines     OrderLine[]
+  movements      Movement[]
+  sales          Sale[]
+}
+
+model PartyAlias {
+  id           String @id @default(cuid())
+  alias        String @unique
+  partyId      String
+  party        Party  @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  sourceSystem String
+}
+
+model SkuAlias {
+  id           String @id @default(cuid())
+  alias        String @unique
+  skuId        String
+  sku          Sku    @relation(fields: [skuId], references: [id], onDelete: Cascade)
+  sourceSystem String
+}
+
+model ReasonCode {
+  id          String @id @default(cuid())
+  code        String @unique
+  label       String
+  category    String // DISPATCH | SALES | PLAN | RETURN
+  description String
+}
+
+model OrderLine {
+  id              String                  @id @default(cuid())
+  poNumber        String
+  lineNumber      Int                     @default(1)
+  deliveryDate    String                  // YYYY-MM-DD
+  partyId         String
+  party           Party                   @relation(fields: [partyId], references: [id])
+  destinationId   String
+  destination     Location                @relation(fields: [destinationId], references: [id])
+  skuId           String
+  sku             Sku                     @relation(fields: [skuId], references: [id])
+  orderedQtyPacks Int
+  sourceSystem    String
+  docType         String                  @default("PO_LINE")
+  externalRef     String
+  transactionRef  String?
+  scenarioTag     String?
+  notes           String?
+  closeTimeIso    String?
+  hasDuplicateRef Boolean                 @default(false)
+  hasAmbiguousRef Boolean                 @default(false)
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  planVersions    PlanVersion[]
+  movements       Movement[]
+  sales           Sale[]
+  invoices        Invoice[]
+  adjustments     ShortSupplyAdjustment[]
+  confirmations   ReceiverConfirmation[]
+  complaints      CustomerComplaint[]
+  evidence        Evidence[]
+  reconResult     ReconResult?
+  exceptions      Exception[]
+
+  @@unique([sourceSystem, docType, externalRef])
+  @@index([deliveryDate])
+  @@index([partyId])
+  @@index([skuId])
+  @@index([destinationId])
+  @@index([poNumber])
+}
+
+model PlanVersion {
+  id               String    @id @default(cuid())
+  orderLineId      String
+  orderLine        OrderLine @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  versionNumber    Int
+  intendedQtyPacks Int
+  reason           String?
+  approvedAt       DateTime
+  approvedBy       String
+  isSnapshot       Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+
+  @@unique([orderLineId, versionNumber])
+}
+
+model Movement {
+  id                 String     @id @default(cuid())
+  movementType       String     // INTERNAL_TRANSFER | OUTWARD_DELIVERY | RETURN
+  fromLocationId     String
+  fromLocation       Location   @relation("MovementFrom", fields: [fromLocationId], references: [id])
+  toLocationId       String
+  toLocation         Location   @relation("MovementTo", fields: [toLocationId], references: [id])
+  skuId              String
+  sku                Sku        @relation(fields: [skuId], references: [id])
+  orderLineId        String?
+  orderLine          OrderLine? @relation(fields: [orderLineId], references: [id])
+  plannedQtyPacks    Int        @default(0)
+  dispatchedQtyPacks Int
+  movementDate       String     // YYYY-MM-DD
+  reasonCode         String?
+  sourceSystem       String
+  docType            String     @default("MOVEMENT")
+  externalRef        String
+  transactionRef     String?
+  naturalKeyHash     String?
+  isReversal         Boolean    @default(false)
+  reversesId         String?
+  batchId            String?
+  vehicleRef         String?
+  notes              String?
+  createdAt          DateTime   @default(now())
+  invoices           Invoice[]
+  confirmations      ReceiverConfirmation[]
+  complaints         CustomerComplaint[]
+
+  @@unique([sourceSystem, docType, externalRef])
+  @@index([movementDate])
+  @@index([movementType])
+  @@index([orderLineId])
+  @@index([skuId])
+}
+
+model Sale {
+  id             String     @id @default(cuid())
+  orderLineId    String?
+  orderLine      OrderLine? @relation(fields: [orderLineId], references: [id])
+  partyId        String
+  party          Party      @relation(fields: [partyId], references: [id])
+  destinationId  String
+  destination    Location   @relation(fields: [destinationId], references: [id])
+  skuId          String
+  sku            Sku        @relation(fields: [skuId], references: [id])
+  soldQtyPacks   Int
+  saleDate       String     // YYYY-MM-DD
+  reasonCode     String?
+  sourceSystem   String
+  docType        String     @default("SALE")
+  externalRef    String
+  naturalKeyHash String?
+  isReversal     Boolean    @default(false)
+  reversesId     String?
+  batchId        String?
+  notes          String?
+  createdAt      DateTime   @default(now())
+
+  @@unique([sourceSystem, docType, externalRef])
+  @@index([saleDate])
+  @@index([partyId])
+  @@index([skuId])
+  @@index([orderLineId])
+}
+
+model Invoice {
+  id               String                  @id @default(cuid())
+  invoiceNumber    String                  @unique
+  partyId          String
+  party            Party                   @relation(fields: [partyId], references: [id])
+  orderLineId      String?
+  orderLine        OrderLine?              @relation(fields: [orderLineId], references: [id])
+  movementId       String?
+  movement         Movement?               @relation(fields: [movementId], references: [id])
+  invoiceDate      String                  // YYYY-MM-DD
+  invoicedQtyPacks Int                     @default(0)
+  preTaxPaise      Int
+  gstPaise         Int
+  totalPaise       Int
+  basis            String                  @default("ORDERED_QTY")
+  sourceSystem     String
+  docType          String                  @default("INVOICE")
+  externalRef      String
+  transactionRef   String?
+  notes            String?
+  createdAt        DateTime                @default(now())
+  adjustments      ShortSupplyAdjustment[]
+  allocations      PaymentAllocation[]
+  confirmations    ReceiverConfirmation[]
+  complaints       CustomerComplaint[]
+
+  @@unique([sourceSystem, docType, externalRef])
+  @@index([partyId])
+  @@index([orderLineId])
+  @@index([movementId])
+}
+
+model ReceiverConfirmation {
+  id                    String     @id @default(cuid())
+  orderLineId           String
+  orderLine             OrderLine  @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  invoiceId             String?
+  invoice               Invoice?   @relation(fields: [invoiceId], references: [id])
+  movementId            String?
+  movement              Movement?  @relation(fields: [movementId], references: [id])
+  partyId               String
+  receivedQtyPacks      Int
+  acknowledgementStatus String     @default("CONFIRMED") // CONFIRMED | SHORTAGE_REPORTED | EXCESS_REPORTED | PENDING
+  confirmedDate         String     // YYYY-MM-DD
+  confirmedBy           String
+  transactionRef        String?
+  sourceChannel         String     @default("MANUAL") // MANUAL | EMAIL_LOG | CSV | API_SIMULATED
+  externalRef           String
+  notes                 String?
+  createdAt             DateTime   @default(now())
+
+  @@unique([sourceChannel, externalRef])
+  @@index([orderLineId])
+  @@index([invoiceId])
+}
+
+model CustomerComplaint {
+  id                    String     @id @default(cuid())
+  orderLineId           String?
+  orderLine             OrderLine? @relation(fields: [orderLineId], references: [id])
+  invoiceId             String?
+  invoice               Invoice?   @relation(fields: [invoiceId], references: [id])
+  movementId            String?
+  movement              Movement?  @relation(fields: [movementId], references: [id])
+  partyId               String
+  subject               String
+  channel               String     @default("EMAIL") // EMAIL | PORTAL_UPLOAD | PHONE
+  senderEmail           String?
+  reportedShortagePacks Int        @default(0)
+  description           String
+  evidenceRef           String?
+  status                String     @default("OPEN") // OPEN | LINKED | RESOLVED
+  transactionRef        String?
+  createdBy             String
+  createdAt             DateTime   @default(now())
+
+  @@index([orderLineId])
+  @@index([invoiceId])
+}
+
+model ShortSupplyAdjustment {
+  id                 String     @id @default(cuid())
+  invoiceId          String
+  invoice            Invoice    @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  orderLineId        String?
+  orderLine          OrderLine? @relation(fields: [orderLineId], references: [id])
+  adjustmentQtyPacks Int
+  adjustmentPaise    Int
+  reasonCode         String
+  notes              String?
+  createdAt          DateTime   @default(now())
+}
+
+model Payment {
+  id             String              @id @default(cuid())
+  paymentRef     String              @unique
+  partyId        String
+  party          Party               @relation(fields: [partyId], references: [id])
+  paymentDate    String              // YYYY-MM-DD
+  amountPaise    Int
+  mode           String              // NEFT | RTGS | UPI | CHEQUE
+  sourceSystem   String
+  docType        String              @default("PAYMENT")
+  externalRef    String
+  naturalKeyHash String?
+  isReversal     Boolean             @default(false)
+  reversesId     String?
+  batchId        String?
+  notes          String?
+  createdAt      DateTime            @default(now())
+  allocations    PaymentAllocation[]
+
+  @@unique([sourceSystem, docType, externalRef])
+  @@index([partyId])
+  @@index([paymentDate])
+}
+
+model PaymentAllocation {
+  id             String   @id @default(cuid())
+  paymentId      String
+  payment        Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoiceId      String
+  invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  allocatedPaise Int
+  createdAt      DateTime @default(now())
+
+  @@unique([paymentId, invoiceId])
+}
+
+model Evidence {
+  id          String    @id @default(cuid())
+  orderLineId String
+  orderLine   OrderLine @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  entityType  String    // ORDER_LINE | PLAN_VERSION | MOVEMENT | SALE | INVOICE | PAYMENT | ADJUSTMENT
+  entityId    String
+  boundary    String    // DISPATCH | SALES | PAYMENT | PLAN | RETURN
+  qtyPacks    Int?
+  amountPaise Int?
+  reasonCode  String?
+  summary     String
+  sourceRef   String
+  createdAt   DateTime  @default(now())
+
+  @@index([orderLineId])
+}
+
+model ReconResult {
+  id                       String    @id @default(cuid())
+  orderLineId              String    @unique
+  orderLine                OrderLine @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  ruleVersion              String    @default("1.0.0")
+  inputsHash               String    @default("")
+  intendedQtyPacks         Int
+  invoicedQtyPacks         Int       @default(0)
+  dispatchedQtyPacks       Int
+  receivedQtyPacks         Int       @default(0)
+  soldQtyPacks             Int
+  returnedQtyPacks         Int
+  dispatchDevPacks         Int
+  receiverDevPacks         Int       @default(0)
+  salesDevPacks            Int
+  dispatchExplainedPacks   Int
+  dispatchUnexplainedPacks Int
+  salesExplainedPacks      Int
+  salesUnexplainedPacks    Int
+  receivablePaise          Int
+  invoicedPreTaxPaise      Int
+  invoicedTotalPaise       Int
+  adjustedPaise            Int
+  allocatedPaymentPaise    Int
+  paymentGapPaise          Int
+  fulfilmentPct            Float?
+  qtyStatus                String    // MATCHED | EXPLAINED | UNEXPLAINED | PENDING
+  salesStatus              String    // MATCHED | EXPLAINED | UNEXPLAINED | PENDING
+  paymentStatus            String    // PAID | PARTIAL | UNPAID | OVERPAID | PENDING
+  dataQualityStatus        String    // CLEAN | DUPLICATE | AMBIGUOUS | MISSING
+  computedAt               DateTime  @default(now())
+
+  @@index([qtyStatus])
+  @@index([salesStatus])
+  @@index([paymentStatus])
+  @@index([dataQualityStatus])
+}
+
+model Exception {
+  id                  String             @id @default(cuid())
+  orderLineId         String
+  orderLine           OrderLine          @relation(fields: [orderLineId], references: [id], onDelete: Cascade)
+  title               String
+  category            String             // DISPATCH_GAP | SALES_GAP | PAYMENT_GAP | DATA_QUALITY | RETURN
+  severity            String             // HIGH | MEDIUM | LOW
+  status              String             @default("OPEN") // OPEN | IN_REVIEW | RESOLVED | REOPENED
+  assignedTo          String?
+  unexplainedQtyPacks Int                @default(0)
+  unexplainedPaise    Int                @default(0)
+  summary             String
+  resolution          String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  comments            ExceptionComment[]
+
+  @@index([status])
+  @@index([orderLineId])
+}
+
+model ExceptionComment {
+  id          String    @id @default(cuid())
+  exceptionId String
+  exception   Exception @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+  authorName  String
+  authorRole  String
+  body        String
+  createdAt   DateTime  @default(now())
+}
+
+model ImportBatch {
+  id            String      @id @default(cuid())
+  sourceChannel String      // EXCEL | CSV | MANUAL | API_SIMULATED
+  docType       String      // PLAN | DISPATCH | SALE | INVOICE | PAYMENT | TRANSFER
+  fileName      String?
+  fileHash      String?
+  storedPath    String?
+  mappingJson   String?
+  totalRows     Int         @default(0)
+  acceptedRows  Int         @default(0)
+  duplicateRows Int         @default(0)
+  errorRows     Int         @default(0)
+  reviewRows    Int         @default(0)
+  status        String      @default("COMPLETED") // STAGED | COMPLETED | DUPLICATE_FILE | PARTIAL | FAILED
+  uploadedBy    String
+  createdAt     DateTime    @default(now())
+  rows          ImportRow[]
+
+  @@index([fileHash])
+}
+
+model ImportRow {
+  id               String      @id @default(cuid())
+  batchId          String
+  batch            ImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  rowNumber        Int
+  rawJson          String
+  normalizedJson   String?
+  status           String      // STAGED | ACCEPTED | DUPLICATE | ERROR | REVIEW
+  errorMessage     String?
+  resolvedEntityId String?
+  externalRef      String?
+  naturalKeyHash   String?
+  createdAt        DateTime    @default(now())
+
+  @@index([batchId])
+  @@index([status])
+}
+
+model MappingTemplate {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  docType     String
+  mappingJson String
+  createdBy   String
+  createdAt   DateTime @default(now())
+}
+
+model ConnectorLog {
+  id             String   @id @default(cuid())
+  connectorName  String   @default("OMS_SIMULATED")
+  endpoint       String
+  idempotencyKey String?
+  apiKeyHash     String
+  status         String   // ACCEPTED | DUPLICATE | REJECTED | ERROR
+  httpStatus     Int
+  payloadHash    String
+  batchId        String?
+  errorMessage   String?
+  createdAt      DateTime @default(now())
+
+  @@unique([connectorName, idempotencyKey])
+  @@index([createdAt])
+}
+
+model AuditEvent {
+  id          String   @id @default(cuid())
+  entityType  String
+  entityId    String
+  action      String
+  actorName   String
+  actorRole   String
+  reason      String?
+  beforeJson  String?
+  afterJson   String?
+  detailsJson String?
+  createdAt   DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

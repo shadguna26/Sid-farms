@@ -1,0 +1,68 @@
+/**
+ * DairyFlow Design Tokens — SINGLE SOURCE OF TRUTH
+ * Swap values here to re-theme the entire application without touching components.
+ */
+:root {
+  /* Core Surfaces & Typography */
+  --df-bg: #f7f8fa;
+  --df-surface: #ffffff;
+  --df-surface-subtle: #f1f4f9;
+  --df-border: #e3e7ee;
+  --df-grid: #e6e9ef;
+  --df-ink: #111827;
+  --df-muted: #6b7280;
+
+  /* Brand & Semantic Palette */
+  --df-primary: #2f5bea;
+  --df-primary-hover: #2449c7;
+  --df-primary-soft: #e8eeff;
+  --df-accent: #0ea5a4;
+  --df-accent-soft: #e6f7f7;
+  --df-success: #16a34a;
+  --df-success-soft: #eaf8ef;
+  --df-warning: #f59e0b;
+  --df-warning-soft: #fef6e6;
+  --df-warning-ink: #92400e;
+  --df-error: #dc2626;
+  --df-error-soft: #feecec;
+
+  /* Geometry & Rhythm (8px base grid) */
+  --df-space-1: 8px;
+  --df-space-2: 16px;
+  --df-space-3: 24px;
+  --df-space-4: 32px;
+  --df-radius-sm: 8px;
+  --df-radius-md: 12px;
+  --df-radius-lg: 16px;
+
+  /* Elevation */
+  --df-shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 1px 3px rgba(17, 24, 39, 0.06);
+  --df-shadow-hover: 0 8px 20px rgba(47, 91, 234, 0.08), 0 2px 6px rgba(17, 24, 39, 0.05);
+
+  /* Motion */
+  --df-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --df-duration: 200ms;
+}
+
+/* Optional dark mode toggle support (apply class="dark" on <html>) */
+html.dark {
+  --df-bg: #0f172a;
+  --df-surface: #1e293b;
+  --df-surface-subtle: #0f172a;
+  --df-border: #334155;
+  --df-grid: #1f2d45;
+  --df-ink: #f8fafc;
+  --df-muted: #94a3b8;
+  --df-primary: #5b82f6;
+  --df-primary-hover: #7396f8;
+  --df-primary-soft: #1e2e52;
+  --df-accent: #2dd4bf;
+  --df-accent-soft: #113636;
+  --df-success: #4ade80;
+  --df-success-soft: #10321e;
+  --df-warning: #fbbf24;
+  --df-warning-soft: #3a2a0a;
+  --df-warning-ink: #fcd34d;
+  --df-error: #f87171;
+  --df-error-soft: #3b1212;
+}

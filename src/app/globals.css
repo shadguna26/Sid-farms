@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-background: var(--df-bg);
+  --color-surface: var(--df-surface);
+  --color-border: var(--df-border);
+  --color-foreground: var(--df-ink);
+  --color-muted: var(--df-muted);
+  --color-primary: var(--df-primary);
+  --color-primary-soft: var(--df-primary-soft);
+  --color-accent: var(--df-accent);
+  --color-success: var(--df-success);
+  --color-warning: var(--df-warning);
+  --color-error: var(--df-error);
+  --font-sans: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+body {
+  background-color: var(--df-bg);
+  color: var(--df-ink);
+  font-family: var(--font-inter), "Inter", system-ui, -apple-system, sans-serif;
+}
+
+/* 24px grid background with radial fade at edges */
+.df-grid-bg {
+  position: relative;
+  background-color: var(--df-bg);
+}
+
+.df-grid-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, var(--df-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--df-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 35%, transparent 100%);
+}
+
+/* Pointer spotlight following --spot-x / --spot-y */
+.df-grid-spotlight {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    420px circle at var(--spot-x, -999px) var(--spot-y, -999px),
+    rgba(47, 91, 234, 0.085),
+    transparent 65%
+  );
+  transition: opacity 250ms ease;
+}
+
+/* Card hover lift (no cursor drift inside tables/forms) */
+.df-card {
+  background-color: var(--df-surface);
+  border: 1px solid var(--df-border);
+  border-radius: var(--df-radius-md);
+  box-shadow: var(--df-shadow-card);
+  transition: transform var(--df-duration) var(--df-ease),
+    box-shadow var(--df-duration) var(--df-ease),
+    border-color var(--df-duration) var(--df-ease);
+}
+
+.df-card-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--df-shadow-hover);
+  border-color: color-mix(in srgb, var(--df-primary) 35%, var(--df-border));
+}
+
+/* Accessible focus rings */
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--df-primary);
+  outline-offset: 2px;
+}
+
+/* Smooth page enter */
+@keyframes df-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.df-enter {
+  animation: df-fade-up 240ms var(--df-ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .df-grid-spotlight {
+    display: none !important;
+  }
+  .df-card-lift:hover {
+    transform: none !important;
+  }
+  .df-enter {
+    animation: none !important;
+  }
+}
+
+.leaflet-container {
+  font-family: inherit;
+  z-index: 1;
+}
