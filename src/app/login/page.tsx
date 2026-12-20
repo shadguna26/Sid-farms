@@ -2,9 +2,10 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Milk, ShieldCheck, ArrowRight } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { GridSpotlight } from "@/components/GridSpotlight";
 import { FloatingIcons } from "@/components/FloatingIcons";
+import { SidsFarmLogo } from "@/components/SidsFarmLogo";
 import { DEMO_ACCOUNTS, loginDemo } from "@/lib/demo-auth";
 
 export default function LoginPage() {
@@ -39,16 +40,11 @@ export default function LoginPage() {
 
       <div className="flex-1 flex items-center justify-center p-6 relative z-10">
         <div className="w-full max-w-md df-card df-enter overflow-hidden">
-          <div className="px-6 pt-6 pb-4 border-b border-[var(--df-border)] flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[var(--df-primary-soft)] text-[var(--df-primary)] flex items-center justify-center">
-              <Milk className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-[var(--df-ink)]">DairyFlow</h1>
-              <p className="text-xs text-[var(--df-muted)]">
-                Clear checks from planned packs to money received
-              </p>
-            </div>
+          <div className="px-6 pt-6 pb-4 border-b border-[var(--df-border)] flex items-center justify-between gap-3">
+            <SidsFarmLogo size="lg" />
+            <p className="text-xs text-[var(--df-muted)] text-right">
+              Clear checks from planned packs to money received
+            </p>
           </div>
 
           <form onSubmit={handleSubmit} className="p-6 space-y-4">

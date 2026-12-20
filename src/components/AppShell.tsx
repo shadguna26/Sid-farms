@@ -19,6 +19,7 @@ import {
   Sun,
 } from "lucide-react";
 import { GridSpotlight } from "@/components/GridSpotlight";
+import { SidsFarmLogo } from "@/components/SidsFarmLogo";
 import { NAV_LABELS } from "@/lib/labels";
 import {
   getDemoSession,
@@ -125,16 +126,8 @@ export function AppShell({
         {/* Clean White Sidebar — 8 items */}
         <aside className="w-56 shrink-0 bg-[var(--df-surface)] border-r border-[var(--df-border)] flex flex-col">
           <div className="px-4 py-4 border-b border-[var(--df-border)]">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[var(--df-primary-soft)] text-[var(--df-primary)] flex items-center justify-center">
-                <Milk className="w-4.5 h-4.5" />
-              </div>
-              <div>
-                <div className="font-bold text-base leading-tight text-[var(--df-ink)]">
-                  DairyFlow
-                </div>
-                <div className="text-[11px] text-[var(--df-muted)]">Sid&apos;s Farm Demo</div>
-              </div>
+            <Link href="/" className="block">
+              <SidsFarmLogo size="md" showSubtitle />
             </Link>
           </div>
 
@@ -193,12 +186,15 @@ export function AppShell({
 
         {/* Main Content */}
         <main className="flex-1 min-w-0 flex flex-col">
-          <header className="bg-[var(--df-surface)]/85 backdrop-blur border-b border-[var(--df-border)] px-6 py-4 flex items-center justify-between">
-            <div>
+          <header className="bg-[var(--df-surface)]/85 backdrop-blur border-b border-[var(--df-border)] px-6 py-4 flex items-center justify-between gap-4">
+            <div className="min-w-0">
               <h1 className="text-xl font-bold text-[var(--df-ink)] tracking-tight">{title}</h1>
               {subtitle && (
                 <p className="text-xs text-[var(--df-muted)] mt-0.5">{subtitle}</p>
               )}
+            </div>
+            <div className="sm:hidden shrink-0">
+              <SidsFarmLogo size="sm" />
             </div>
           </header>
 
